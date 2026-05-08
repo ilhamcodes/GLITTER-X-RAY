@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ULTRA-SOLID FULL BODY GALAXY</title>
+  <style>
+    body { margin: 0; background: #000; overflow: hidden; }
+    video { position: absolute; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); z-index: 1; }
+    canvas { position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; }
+    #start-btn { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 25px 70px; background: #000; border: 4px solid #00ffff; color: #00ffff; cursor: pointer; z-index: 100; font-weight: bold; border-radius: 12px; box-shadow: 0 0 50px #00ffff; text-transform: uppercase; font-size: 1.5rem; letter-spacing: 3px; }
+  </style>
+</head>
+<body>
+
+<button id="start-btn" onclick="init()">GLITTER X-RAY</button>
+<video id="webcam" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/holistic/holistic.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+
+<script>
+  const video = document.getElementById('webcam');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const palette = ['#00ffff', '#ff00ff', '#ffffff', '#00ccff', '#00ffcc', '#ff00aa'];
+
+  function drawGlitterCore(x, y, xMin, xMax, yMin, yMax, isStar) {
+    if (x < xMin || x > xMax || y < yMin || y > yMax) return;
+
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    ctx.fillStyle = color;
+
+    if (!isStar) {
+      // 0.1px Base Dust (Solid Filler)
+      ctx.globalAlpha = 0.8;
+      ctx.beginPath();
+      ctx.arc(x, y, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // High-Glow Star Pop (Top Texture)
+      ctx.globalAlpha = 1.0;
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = color;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.random() * 2.5 + 1.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  function drawFingerBox(p) {
+    const s = 32; 
+    ctx.fillStyle = "rgba(0, 255, 120, 0.4)";
+    ctx.fillRect(p.x - s/2, p.y - s/2, s, s);
+    ctx.strokeStyle = "#00ffcc";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(p.x - s/2, p.y - s/2, s, s);
+  }
+
+  function onResults(results) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const lh = results.leftHandLandmarks;
+    const rh = results.rightHandLandmarks;
+
+    if (lh && rh) {
+      const p1 = { x: (1 - lh[8].x) * canvas.width, y: lh[8].y * canvas.height }; 
+      const p2 = { x: (1 - rh[8].x) * canvas.width, y: rh[8].y * canvas.height }; 
+      const p3 = { x: (1 - lh[4].x) * canvas.width, y: lh[4].y * canvas.height }; 
+      const p4 = { x: (1 - rh[4].x) * canvas.width, y: rh[4].y * canvas.height }; 
+
+      const xMin = Math.min(p1.x, p2.x);
+      const xMax = Math.max(p1.x, p2.x);
+      const yMin = Math.min(p1.y, p2.y);
+      const yMax = Math.max(p3.y, p4.y);
+
+      // Deep Black Scanner Frame
+      ctx.fillStyle = "rgba(0, 3, 8, 0.99)";
+      ctx.fillRect(xMin, yMin, xMax - xMin, yMax - yMin);
+      ctx.strokeStyle = "#00ffff";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(xMin, yMin, xMax - xMin, yMax - yMin);
+
+      drawFingerBox(p1); drawFingerBox(p2); drawFingerBox(p3); drawFingerBox(p4);
+
+      if (results.poseLandmarks) {
+        const pose = results.poseLandmarks;
+
+        // --- 30,000 PARTICLE OVERDRIVE (SOLID FILL) ---
+        for (let j = 0; j < 30000; j++) {
+          const r1 = Math.random();
+          const r2 = Math.random();
+          
+          // Full Body Mapping (Torso to Ankles)
+          const px = ((1 - (pose[11].x * (1-r1) + pose[12].x * r1)) * (1-r2) + (1 - (pose[23].x * (1-r1) + pose[24].x * r1)) * r2) * canvas.width;
+          const py = ((pose[11].y * (1-r1) + pose[12].y * r1) * (1-r2) + (pose[29].y * (1-r1) + pose[30].y * r1) * r2) * canvas.height;
+
+          // 80% Filler, 20% Stars for that "Pichla Code" look
+          drawGlitterCore(px + (Math.random()-0.5)*70, py + (Math.random()-0.5)*70, xMin, xMax, yMin, yMax, Math.random() > 0.8);
+        }
+
+        // --- ULTRA-DENSE ARMS & LEGS ---
+        const limbs = [[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[27,29],[24,26],[26,28],[28,30]];
+        limbs.forEach(([i1, i2]) => {
+          for (let i = 0; i <= 600; i++) {
+            const r = i / 600;
+            const px = (1 - (pose[i1].x * (1-r) + pose[i2].x * r)) * canvas.width;
+            const py = (pose[i1].y * (1-r) + pose[i2].y * r) * canvas.height;
+            drawGlitterCore(px + (Math.random()-0.5)*45, py + (Math.random()-0.5)*45, xMin, xMax, yMin, yMax, false);
+          }
+        });
+      }
+
+      // --- SOLID FACE SCULPTURE ---
+      if (results.faceLandmarks) {
+        results.faceLandmarks.forEach((pt, i) => {
+          const px = (1 - pt.x) * canvas.width;
+          const py = pt.y * canvas.height;
+          drawGlitterCore(px, py, xMin, xMax, yMin, yMax, i % 8 === 0);
+          drawGlitterCore(px + (Math.random()-0.5)*15, py + (Math.random()-0.5)*15, xMin, xMax, yMin, yMax, false);
+        });
+      }
+    }
+    ctx.globalAlpha = 1.0;
+  }
+
+  function init() {
+    document.getElementById('start-btn').style.display = 'none';
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const h = new Holistic({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/holistic/${f}` });
+    h.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.7 });
+    h.onResults(onResults);
+    new Camera(video, { onFrame: async () => { await h.send({ image: video }); }, width: 1280, height: 720 }).start();
+  }
+</script>
+</body>
+</html>
